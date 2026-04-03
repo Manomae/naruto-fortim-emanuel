@@ -1,0 +1,189 @@
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Naruto Fortim Emanuel - Portal Shinobi</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;800&display=swap');
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #050505; 
+            color: white;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .title-glow { text-shadow: 0 0 25px rgba(255, 152, 0, 0.6); }
+        .orange-gradient {
+            background: linear-gradient(to bottom, #ffffff, #ff9800);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .chat-box {
+            background: #0c0c0c;
+            border: 2px solid rgba(255, 152, 0, 0.1);
+            height: 450px;
+            overflow-y: auto;
+            border-radius: 2rem;
+        }
+
+        .msg {
+            margin: 8px 0;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 85%;
+            font-size: 14px;
+            line-height: 1.4;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .msg-me { background: #ff9800; color: black; font-weight: 800; margin-left: auto; border-bottom-right-radius: 4px; }
+        .msg-them { background: #1a1a1a; color: white; border-bottom-left-radius: 4px; border: 1px solid rgba(255,255,255,0.05); }
+
+        #loader {
+            position: fixed; inset: 0; background: #050505;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100;
+        }
+        .shuriken {
+            width: 45px; height: 45px; border: 4px solid #111; border-top: 4px solid #ff9800;
+            border-radius: 50%; animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #ff9800; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="shuriken"></div>
+        <p class="mt-4 text-[#ff9800] font-bold italic uppercase tracking-tighter text-xs">Invocando Portal Ninja...</p>
+    </div>
+
+    <div class="min-h-screen flex flex-col">
+        <header class="relative h-64 w-full border-b-4 border-[#ff9800] flex items-center justify-center overflow-hidden">
+            <img src="https://images.alphacoders.com/605/605592.png" class="absolute inset-0 w-full h-full object-cover opacity-20">
+            <div class="absolute inset-0 bg-gradient-to-t from-[#050505] to-transparent"></div>
+            <div class="relative text-center px-4">
+                <h1 class="text-4xl md:text-6xl font-black italic title-glow uppercase leading-tight">
+                    <span class="orange-gradient">NARUTO FORTIM</span><br>
+                    <span class="text-[#ff9800]">EMANUEL</span>
+                </h1>
+            </div>
+        </header>
+
+        <main id="main-content" class="p-6 max-w-xl mx-auto w-full hidden flex flex-col gap-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-green-500 font-bold text-[10px] uppercase tracking-widest">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    Vila Online
+                </div>
+                <span id="ninja-id" class="text-[9px] font-bold text-slate-600 uppercase">A obter ID...</span>
+            </div>
+
+            <div id="chat-display" class="chat-box p-6 flex flex-col custom-scrollbar">
+                <div class="text-slate-600 italic text-center text-xs mt-32">A carregar pergaminhos da vila...</div>
+            </div>
+
+            <form id="chat-form" class="flex gap-2 bg-[#111] p-2 rounded-2xl border border-white/5 shadow-2xl">
+                <input type="text" id="msg-input" placeholder="Qual é o teu nindō?" autocomplete="off" 
+                       class="flex-grow bg-transparent px-4 py-3 outline-none text-white text-sm">
+                <button type="submit" class="bg-[#ff9800] text-black px-6 py-3 rounded-xl font-black uppercase text-xs active:scale-90 transition-transform">
+                    Enviar
+                </button>
+            </form>
+        </main>
+
+        <div id="domain-error" class="max-w-lg mx-auto w-full hidden p-8 bg-red-900/10 border border-red-500/50 rounded-3xl text-center">
+            <h2 class="text-red-500 font-black text-xl mb-4 uppercase leading-none">Domínio<br>Bloqueado!</h2>
+            <p class="text-xs text-slate-400 mb-6 italic">O Google não reconhece este link. Adiciona-o no teu PC no site do Firebase:</p>
+            <div class="bg-black p-4 rounded-xl border border-white/10 mb-6">
+                <code id="error-link" class="text-[#ff9800] font-bold text-sm break-all"></code>
+            </div>
+            <p class="text-[9px] text-slate-600 uppercase tracking-widest font-bold">Instrução: Firebase > Auth > Configurações > Domínios Autorizados</p>
+        </div>
+    </div>
+
+    <script>
+        // --- AS TUAS CHAVES REAIS (LIDAS DOS TEUS PRINTS) ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCbf0uWYYqZ0UnvxPUkrbNf0O7j9_2Uv_A",
+            authDomain: "emanuel-b526c.firebaseapp.com",
+            projectId: "emanuel-b526c",
+            storageBucket: "emanuel-b526c.firebasestorage.app",
+            messagingSenderId: "340230465087",
+            appId: "1:340230465087:web:bc7d3a2d17c9d0a775f0a3"
+        };
+
+        // Iniciar Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        const display = document.getElementById('chat-display');
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('msg-input');
+        const loader = document.getElementById('loader');
+        const idLabel = document.getElementById('ninja-id');
+        const errorScreen = document.getElementById('domain-error');
+        const mainContent = document.getElementById('main-content');
+        const errorLink = document.getElementById('error-link');
+
+        errorLink.innerText = window.location.hostname;
+
+        // Login Ninja
+        auth.signInAnonymously()
+            .then(res => {
+                const user = res.user;
+                idLabel.innerText = "NINJA-ID: " + user.uid.substring(0, 6);
+                loader.style.display = 'none';
+                mainContent.classList.remove('hidden');
+
+                // Ouvir Mensagens (Tempo Real)
+                db.collection('chat_vfinal').orderBy('timestamp', 'asc').limitToLast(50).onSnapshot(snap => {
+                    display.innerHTML = '';
+                    snap.forEach(doc => {
+                        const data = doc.data();
+                        const isMe = data.userId === user.uid;
+                        const bubble = document.createElement('div');
+                        bubble.className = `msg ${isMe ? 'msg-me' : 'msg-them'}`;
+                        bubble.innerText = data.text;
+                        display.appendChild(bubble);
+                    });
+                    display.scrollTop = display.scrollHeight;
+                });
+            })
+            .catch(err => {
+                loader.style.display = 'none';
+                errorScreen.classList.remove('hidden');
+                console.error("Erro de Autenticação:", err);
+            });
+
+        // Enviar Mensagem
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = input.value.trim();
+            if(!val || !auth.currentUser) return;
+
+            db.collection('chat_vfinal').add({
+                text: val,
+                userId: auth.currentUser.uid,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            input.value = '';
+        });
+    </script>
+</body>
+</html>
